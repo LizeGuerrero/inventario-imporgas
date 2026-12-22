@@ -116,7 +116,7 @@ main{max-width:860px;margin:0 auto;padding:12px 12px 90px}
 /* Anterior / Siguiente siempre visibles al fondo de la hoja, aunque haya que desplazar */
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;position:sticky;bottom:-16px;background:#fff;padding:6px 0 0}
 .hoja .nav .btn{padding:10px 12px}
-.autosig{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt2);margin:8px 2px 0;cursor:pointer}
+.autosig{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt2);margin:6px 2px 0;cursor:pointer}
 .autosig input{width:18px;height:18px;margin:0}
 .pie{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borde);padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:6}
 .pie .info{flex:1;font-size:13px;color:var(--txt2)}
@@ -281,6 +281,9 @@ S.verSaldo=true;try{S.verSaldo=localStorage.getItem('inv_versaldo')!=='NO';}catc
 S.orden='siesa';try{S.orden=localStorage.getItem('inv_orden')||'siesa';}catch(e){}
 /* Pasar solo al siguiente item cuando ya están Exhibición y Bodega (cada contador lo escoge; se recuerda en este equipo). Activo por defecto. */
 S.autoSig=true;try{S.autoSig=localStorage.getItem('inv_autosig')!=='NO';}catch(e){}
+/* Contar por sección: recorre todos los items en una zona (ej. toda Exhibición) y después la otra. Siguiente no exige la otra zona.
+   Cerrar el inventario SIEMPRE exige las dos zonas (lo revisa también el servidor). Apagado por defecto; se recuerda en este equipo. */
+S.porSeccion=false;try{S.porSeccion=localStorage.getItem('inv_seccion')==='SI';}catch(e){}
 try{S.zona=localStorage.getItem('inv_zona')||'EXH';S.tok=localStorage.getItem('inv_tok')||'';}catch(e){S.tok='';}
 
 function $(s){return document.querySelector(s);}
@@ -538,11 +541,14 @@ function pasaEstado(it){
   if(S.filtro==='todos')return true;
   if(it.oculto)return false;
   var t=totales(it.item),f=zonaFaltante(it.item);
+  if(S.porSeccion&&S.filtro==='pend')return !t['n'+S.zona];   // por sección: pendientes = sin contar en la zona actual
   return S.filtro==='pend'?(!t.contado||!!f):(t.contado&&!f);
 }
 /* Orden de la lista que escoge cada contador (se recuerda en este celular). Siguiente/Anterior siguen este orden. */
 var ORDENES=[['siesa','como en SIESA'],['nombre','por nombre'],['codigo','por código'],['ref','por referencia']];
-function setAutoSig(si){S.autoSig=!!si;try{localStorage.setItem('inv_autosig',si?'SI':'NO');}catch(e){}toast(si?'Pasará solo al siguiente item cuando estén las dos zonas.':'Usted pasa al siguiente con el botón Siguiente.');}
+function setPorSeccion(si){S.porSeccion=!!si;S.zonaBase=null;S.avisoFalta=null;try{localStorage.setItem('inv_seccion',si?'SI':'NO');}catch(e){}
+  pintarHoja();toast(si?'Por sección: cuente todos los items en '+(S.zona==='EXH'?'Exhibición':'Bodega')+' y después cambie de zona. Para cerrar se necesitan las dos.':'Item por item: Exhibición y Bodega antes de pasar al siguiente.');}
+function setAutoSig(si){S.autoSig=!!si;try{localStorage.setItem('inv_autosig',si?'SI':'NO');}catch(e){}pintarHoja();toast(si?'Pasará solo al siguiente item '+(S.porSeccion?'al registrar.':'cuando estén las dos zonas.'):'Usted pasa al siguiente con el botón Siguiente.');}
 function setOrden(o){S.orden=o;try{localStorage.setItem('inv_orden',o);}catch(e){}pintarLista();}
 function ordenIdx(){
   var l=S.cur.items.map(function(it,i){return i;});
@@ -630,7 +636,8 @@ function pintarHoja(){
     (abierto&&esMio(x)?'<button onclick="anularNota(\''+(x.id||'')+'\',\''+(x.cid||'')+'\')" title="Anular nota">✕</button>':'')+'</li>';}).join('')+'</ul>';
   if(abierto||S.yo.admin)h+='<div class="mini">'+(abierto?'<button onclick="nuevaNota()">📝 Agregar nota u observación</button>':'')+
     (S.yo.admin?'<button onclick="ocultarItem('+S.abierto+','+(it.oculto?'false':'true')+')">'+(it.oculto?'👁 Volver a mostrar':'🙈 Ocultar del conteo')+'</button>':'')+'</div>';
-  if(abierto)h+='<label class="autosig"><input type="checkbox"'+(S.autoSig?' checked':'')+' onchange="setAutoSig(this.checked)"> Pasar solo al siguiente cuando estén Exhibición y Bodega</label>';
+  if(abierto)h+='<label class="autosig"><input type="checkbox"'+(S.porSeccion?' checked':'')+' onchange="setPorSeccion(this.checked)"> Contar por sección: primero todos los items en una zona y después en la otra</label>'+
+    '<label class="autosig"><input type="checkbox"'+(S.autoSig?' checked':'')+' onchange="setAutoSig(this.checked)"> Pasar solo al siguiente '+(S.porSeccion?'al registrar en '+(S.zona==='EXH'?'Exhibición':'Bodega'):'cuando estén Exhibición y Bodega')+'</label>';
   h+=
     '<div class="nav"><button class="btn sec" onclick="moverItem(-1)">← Anterior</button><button class="btn" onclick="moverItem(1)">Siguiente →</button></div>';
   $('#hoja').innerHTML=h;
@@ -664,7 +671,7 @@ function zonaFaltante(item){
   return null;
 }
 function moverItem(d){
-  if(d>0&&S.cur.info.estado==='ABIERTO'){
+  if(d>0&&S.cur.info.estado==='ABIERTO'&&!S.porSeccion){
     var falta=zonaFaltante(S.cur.items[S.abierto].item);
     if(falta){
       // Antes de pasar al siguiente: la otra zona debe tener cantidad o "No hay" (0)
@@ -709,14 +716,16 @@ function registrarLocal(expr,val){
   // Regla principal: apenas registra en una zona (cantidad o "No hay" = 0), pasa sola a la otra si aún no tiene nada.
   // Al ir al siguiente item vuelve a la zona donde empezó (zonaBase).
   var otra=S.zona==='EXH'?'BOD':'EXH';
-  if(!totales(it.item)['n'+otra]){if(!S.zonaBase)S.zonaBase=S.zona;S.zona=otra;S.avisoFalta=null;try{localStorage.setItem('inv_zona',otra);}catch(e){}}
+  // Por sección no cambia de zona: sigue en la misma y (si está activo) pasa solo al siguiente item.
+  if(S.porSeccion){if(completa&&S.autoSig)autoSiguiente(S.abierto,cid);}
+  else if(!totales(it.item)['n'+otra]){if(!S.zonaBase)S.zonaBase=S.zona;S.zona=otra;S.avisoFalta=null;try{localStorage.setItem('inv_zona',otra);}catch(e){}}
   else if(completa&&S.autoSig)autoSiguiente(S.abierto,cid);
   refrescarVista();procesarCola();
 }
 /* Con las dos zonas listas pasa solo al siguiente item, después de un momento para que se vea lo registrado.
    No pasa si mientras tanto la persona empezó a digitar, cambió de item, cerró la hoja o anuló el registro. */
 function autoSiguiente(idx,cid){
-  setTimeout(function(){toast('✓ Exhibición y bodega listas. Pasando al siguiente…');},0);
+  setTimeout(function(){toast(S.porSeccion?'✓ Registrado. Pasando al siguiente…':'✓ Exhibición y bodega listas. Pasando al siguiente…');},0);
   setTimeout(function(){
     if(!S.cur||S.abierto!==idx||S.expr||!$('#hoja')||document.querySelector('.dlg-fondo'))return;
     if(!S.cur.entradas.some(function(e){return e.cid===cid;}))return;
