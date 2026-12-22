@@ -44,6 +44,7 @@ main{max-width:860px;margin:0 auto;padding:12px 12px 90px}
 .cuenta{font-size:12px;color:var(--txt2);margin:2px 2px 6px}
 .filtros{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .filtros button{background:#fff;border:1px solid var(--borde);padding:6px 12px;font-size:14px}
+.filtros .tuerca{padding:6px 10px;font-size:17px;line-height:1}
 .filtros .orden{margin-left:auto;background:#fff;border:1px solid var(--borde);border-radius:10px;padding:6px 8px;font-size:14px;color:var(--txt)}
 .filtros button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
 .it{background:#fff;border:1px solid var(--borde);border-left:5px solid var(--borde);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;cursor:pointer}
@@ -116,8 +117,11 @@ main{max-width:860px;margin:0 auto;padding:12px 12px 90px}
 /* Anterior / Siguiente siempre visibles al fondo de la hoja, aunque haya que desplazar */
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;position:sticky;bottom:-16px;background:#fff;padding:6px 0 0}
 .hoja .nav .btn{padding:10px 12px}
-.autosig{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt2);margin:6px 2px 0;cursor:pointer}
-.autosig input{width:18px;height:18px;margin:0}
+.autosig{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--txt);margin:12px 0 0;cursor:pointer;line-height:1.3}
+.saldo-g{font-size:13px;color:#8a919c;margin:8px 2px 0;text-align:right}
+.saldo-g b{color:#6b7280;font-weight:600}
+.hoja .cab .op{background:var(--gris);width:36px;height:36px;font-size:17px;margin-right:6px}
+.autosig input{width:20px;height:20px;margin:0;flex:none}
 .pie{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borde);padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:6}
 .pie .info{flex:1;font-size:13px;color:var(--txt2)}
 #toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:50;max-width:92vw;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -518,8 +522,8 @@ function vConteo(){
   var h='<div class="herr"><div class="caja-q"><input class="buscar" id="q" placeholder="Buscar: RACOR, CODO, código…" autocomplete="off" value="'+esc(S.q)+'" oninput="S.q=this.value;pintarLista()">'+
     '<button class="limpiar" onclick="S.q=\'\';$(\'#q\').value=\'\';pintarLista()" title="Borrar búsqueda">✕</button></div><div id="modos" class="modos"></div>'+
     '<div class="filtros">'+['todos:Todos','pend:Pendientes','cont:Contados'].map(function(f){var p=f.split(':');return '<button class="'+(S.filtro===p[0]?'on':'')+'" onclick="S.filtro=\''+p[0]+'\';vConteo()">'+p[1]+'</button>';}).join('')+
-    (puedeVerSaldo()?'<button class="'+(S.verSaldo?'on':'')+'" onclick="S.verSaldo=!S.verSaldo;try{localStorage.setItem(\'inv_versaldo\',S.verSaldo?\'SI\':\'NO\');}catch(e){}vConteo()">Saldo sistema</button>':'')+
     '<select id="orden" class="orden" onchange="setOrden(this.value)" title="Orden de la lista">'+ORDENES.map(function(o){return '<option value="'+o[0]+'"'+(S.orden===o[0]?' selected':'')+'>Orden: '+o[1]+'</option>';}).join('')+'</select>'+
+    '<button class="tuerca" onclick="menuOpciones()" title="Opciones de conteo">⚙</button>'+
     '</div></div><div id="lista"></div>';
   $('#app').innerHTML=h;pintarLista();pintarPie();
 }
@@ -546,9 +550,30 @@ function pasaEstado(it){
 }
 /* Orden de la lista que escoge cada contador (se recuerda en este celular). Siguiente/Anterior siguen este orden. */
 var ORDENES=[['siesa','como en SIESA'],['nombre','por nombre'],['codigo','por código'],['ref','por referencia']];
+/* Menú ⚙: opciones de cada contador (se recuerdan en este celular o computador) */
+function menuOpciones(){
+  var d=document.createElement('div');d.className='dlg-fondo';
+  function pinta(){
+    d.innerHTML='<div class="dlg" role="dialog" aria-modal="true"><div class="dlg-t"><b>⚙ Opciones de conteo</b>'+
+      '<label class="autosig"><input type="checkbox" data-o="sec"'+(S.porSeccion?' checked':'')+'> Contar por sección: primero todos los items en una zona y después en la otra</label>'+
+      '<label class="autosig"><input type="checkbox" data-o="auto"'+(S.autoSig?' checked':'')+'> Pasar solo al siguiente '+(S.porSeccion?'al registrar en la zona':'cuando estén Exhibición y Bodega')+'</label>'+
+      (S.cur&&puedeVerSaldo()?'<label class="autosig"><input type="checkbox" data-o="saldo"'+(S.verSaldo?' checked':'')+'> Ver saldo SIESA y diferencia</label>':'')+
+      '<p style="font-size:13px;color:var(--txt2);margin-top:12px">Para cerrar el inventario siempre se necesitan Exhibición y Bodega en todos los items.</p></div>'+
+      '<div class="dlg-b" style="grid-template-columns:1fr"><button class="btn" data-r="1">Listo</button></div></div>';
+  }
+  function fin(){d.remove();document.removeEventListener('keydown',tec,true);refrescarVista();}
+  function tec(e){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();e.stopPropagation();fin();}}
+  d.onchange=function(e){var o=e.target.getAttribute('data-o'),v=e.target.checked;
+    if(o==='sec')setPorSeccion(v);else if(o==='auto')setAutoSig(v);
+    else if(o==='saldo'){S.verSaldo=v;try{localStorage.setItem('inv_versaldo',v?'SI':'NO');}catch(x){}}
+    pinta();};
+  d.onclick=function(e){if(e.target.closest('[data-r]')||e.target===d)fin();};
+  document.addEventListener('keydown',tec,true);
+  pinta();document.body.appendChild(d);
+}
 function setPorSeccion(si){S.porSeccion=!!si;S.zonaBase=null;S.avisoFalta=null;try{localStorage.setItem('inv_seccion',si?'SI':'NO');}catch(e){}
-  pintarHoja();toast(si?'Por sección: cuente todos los items en '+(S.zona==='EXH'?'Exhibición':'Bodega')+' y después cambie de zona. Para cerrar se necesitan las dos.':'Item por item: Exhibición y Bodega antes de pasar al siguiente.');}
-function setAutoSig(si){S.autoSig=!!si;try{localStorage.setItem('inv_autosig',si?'SI':'NO');}catch(e){}pintarHoja();toast(si?'Pasará solo al siguiente item '+(S.porSeccion?'al registrar.':'cuando estén las dos zonas.'):'Usted pasa al siguiente con el botón Siguiente.');}
+  if($('#hoja'))pintarHoja();toast(si?'Por sección: cuente todos los items en '+(S.zona==='EXH'?'Exhibición':'Bodega')+' y después cambie de zona. Para cerrar se necesitan las dos.':'Item por item: Exhibición y Bodega antes de pasar al siguiente.');}
+function setAutoSig(si){S.autoSig=!!si;try{localStorage.setItem('inv_autosig',si?'SI':'NO');}catch(e){}if($('#hoja'))pintarHoja();toast(si?'Pasará solo al siguiente item '+(S.porSeccion?'al registrar.':'cuando estén las dos zonas.'):'Usted pasa al siguiente con el botón Siguiente.');}
 function setOrden(o){S.orden=o;try{localStorage.setItem('inv_orden',o);}catch(e){}pintarLista();}
 function ordenIdx(){
   var l=S.cur.items.map(function(it,i){return i;});
@@ -571,8 +596,8 @@ function pintarLista(){
     h+='<div class="it'+(t.contado?' contado':'')+(it.oculto?' oculto':'')+(cs?' cs':'')+'" onclick="abrirItem('+i+')"><div class="d"><span>'+esc(it.item)+'</span> '+esc(it.desc)+'</div><div class="m">Ref '+esc(it.ref)+
       (it.oculto?' · <span class="chip">Oculto: no se cuenta</span>':'')+(nn?' · 📝 '+nn:'')+'</div>'+
       '<div class="t">'+(t.contado?'Exh '+fmt(t.EXH)+' · Bod '+fmt(t.BOD)+'<b>'+fmt(t.total)+'</b>':'<span class="pend">Pendiente</span>')+'</div>';
-    // Columnas Sistema (gris) y Diferencia (contado − sistema) al lado del contado
-    if(cs)h+='<div class="sis">Sistema<b>'+(it.saldo===undefined?'—':fmt(it.saldo))+'</b></div>'+
+    // Columnas SIESA (gris) y Diferencia (contado − sistema) al lado del contado
+    if(cs)h+='<div class="sis">SIESA<b>'+(it.saldo===undefined?'—':fmt(it.saldo))+'</b></div>'+
       '<div class="dif">Diferencia<b class="'+(dif===null?'':dif?'mal':'bien')+'">'+(dif===null?'—':(dif>0?'+':'')+fmt(dif))+'</b></div>';
     h+='</div>';
   });
@@ -611,9 +636,8 @@ function pintarHoja(){
   var partes=S.cur.entradas.filter(function(e){return e.item===it.item&&e.zona===S.zona;}).sort(function(a,b){return a.ts-b.ts;});
   var falta=abierto?zonaFaltante(it.item):null;
   var val=evaluar(S.expr);
-  var h='<div class="cab"><div style="flex:1"><div class="d" onclick="this.classList.toggle(\'completo\')" title="'+esc(it.desc)+'"><span>'+esc(it.item)+'</span> '+esc(it.desc)+'</div><div class="m">Ref '+esc(it.ref)+' · '+posicion()+'</div></div><button class="x" onclick="cerrarHoja()">✕</button></div>'+
+  var h='<div class="cab"><div style="flex:1"><div class="d" onclick="this.classList.toggle(\'completo\')" title="'+esc(it.desc)+'"><span>'+esc(it.item)+'</span> '+esc(it.desc)+'</div><div class="m">Ref '+esc(it.ref)+' · '+posicion()+'</div></div><button class="op" onclick="menuOpciones()" title="Opciones de conteo">⚙</button><button class="x" onclick="cerrarHoja()">✕</button></div>'+
     (it.oculto?'<p class="chip w">Item oculto: los contadores no lo ven y no se cuenta. Sus registros se conservan.</p>':'')+
-    (S.verSaldo&&puedeVerSaldo()&&it.saldo!==undefined?'<div class="saldo-s">Saldo sistema <b>'+fmt(it.saldo)+'</b>'+(t.contado?' · Diferencia <b style="color:'+(red(t.total-it.saldo,8)?'var(--rojo)':'var(--verde)')+'">'+fmt(red(t.total-it.saldo,8))+'</b>':'')+'</div>':'')+
     '<div class="zonas">'+['EXH','BOD'].map(function(z){return '<button class="'+(S.zona===z?'on':(falta===z?'falta':''))+'" onclick="cambiarZona(\''+z+'\')">'+(z==='EXH'?'Exhibición':'Bodega')+(t['n'+z]?'<b>'+fmt(t[z])+'</b>':'<b class="sc">Sin contar</b>')+'</button>';}).join('')+
       '<div class="ztot">TOTAL<b>'+fmt(t.total)+'</b></div></div>'+
     '<ul class="partes">'+(partes.length?partes.map(function(e){
@@ -636,8 +660,9 @@ function pintarHoja(){
     (abierto&&esMio(x)?'<button onclick="anularNota(\''+(x.id||'')+'\',\''+(x.cid||'')+'\')" title="Anular nota">✕</button>':'')+'</li>';}).join('')+'</ul>';
   if(abierto||S.yo.admin)h+='<div class="mini">'+(abierto?'<button onclick="nuevaNota()">📝 Agregar nota u observación</button>':'')+
     (S.yo.admin?'<button onclick="ocultarItem('+S.abierto+','+(it.oculto?'false':'true')+')">'+(it.oculto?'👁 Volver a mostrar':'🙈 Ocultar del conteo')+'</button>':'')+'</div>';
-  if(abierto)h+='<label class="autosig"><input type="checkbox"'+(S.porSeccion?' checked':'')+' onchange="setPorSeccion(this.checked)"> Contar por sección: primero todos los items en una zona y después en la otra</label>'+
-    '<label class="autosig"><input type="checkbox"'+(S.autoSig?' checked':'')+' onchange="setAutoSig(this.checked)"> Pasar solo al siguiente '+(S.porSeccion?'al registrar en '+(S.zona==='EXH'?'Exhibición':'Bodega'):'cuando estén Exhibición y Bodega')+'</label>';
+  // Saldo SIESA y diferencia: discreto, en gris, solo si este inventario lo permite y la persona lo tiene activo (menú ⚙)
+  if(S.verSaldo&&puedeVerSaldo()&&it.saldo!==undefined){var df=t.contado?red(t.total-it.saldo,8):null;
+    h+='<div class="saldo-g">SIESA <b>'+fmt(it.saldo)+'</b> · Diferencia <b>'+(df===null?'—':(df>0?'+':'')+fmt(df))+'</b></div>';}
   h+=
     '<div class="nav"><button class="btn sec" onclick="moverItem(-1)">← Anterior</button><button class="btn" onclick="moverItem(1)">Siguiente →</button></div>';
   $('#hoja').innerHTML=h;
