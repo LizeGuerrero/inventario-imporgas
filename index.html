@@ -62,7 +62,18 @@ main{max-width:860px;margin:0 auto;padding:12px 12px 90px}
 .it .dif{grid-column:4}
 .it .sis b,.it .dif b{display:block;font-size:18px;color:#6b7280}
 .it .dif b.mal{color:var(--rojo)}.it .dif b.bien{color:var(--verde)}
-@media (max-width:480px){.it.cs .d{font-size:15px}.it.cs .t{white-space:nowrap;font-size:11px}.it .sis,.it .dif{min-width:52px;font-size:11px}.it .sis b,.it .dif b{font-size:16px}}
+/* Celular: con columnas SIESA/Diferencia, el nombre usa todo el ancho y los números bajan a una segunda fila */
+@media (max-width:600px){
+  .it.cs{grid-template-columns:1fr auto auto;align-items:center}
+  .it.cs .d,.it.cs .m{grid-column:1/-1}
+  .it.cs .d{font-size:16px}
+  .it.cs .t{grid-row:3;grid-column:1;text-align:left;white-space:nowrap;font-size:12px;display:flex;align-items:baseline;gap:8px;margin-top:4px}
+  .it.cs .t b{display:inline;font-size:20px}
+  .it.cs .sis{grid-row:3;grid-column:2;margin-top:4px}
+  .it.cs .dif{grid-row:3;grid-column:3;margin-top:4px}
+  .it .sis,.it .dif{min-width:58px;font-size:11px}
+  .it .sis b,.it .dif b{font-size:16px}
+}
 .it.oculto{opacity:.6;border-left-color:#9aa3b2;border-style:dashed}
 .notas{list-style:none;margin:0 0 6px;padding:0}
 .notas li{display:flex;gap:8px;align-items:center;background:#fffbe6;border:1px solid #f3e2a3;border-radius:8px;padding:4px 8px;margin-bottom:4px;font-size:14px}
