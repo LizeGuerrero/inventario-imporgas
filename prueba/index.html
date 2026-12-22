@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de conexión – Inventario IMPORGAS</title>
+<style>
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f3f5f8;margin:0;padding:24px;color:#1d2733}
+.card{max-width:520px;margin:40px auto;background:#fff;border-radius:14px;padding:22px;box-shadow:0 4px 20px rgba(0,0,0,.08)}
+h1{font-size:20px;margin:0 0 6px}
+p{margin:6px 0;line-height:1.45}
+#estado{font-size:18px;font-weight:700;margin-top:14px}
+.ok{color:#1b7f3b}.mal{color:#c62828}.esp{color:#555}
+button{margin-top:14px;padding:10px 16px;border:0;border-radius:10px;background:#1f5a96;color:#fff;font-size:15px;cursor:pointer}
+small{color:#666}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Prueba de conexión</h1>
+  <p>Esta página está fuera de Google y habla con la hoja del inventario <b>sin usar las cuentas de Google del navegador</b>.</p>
+  <div id="estado" class="esp">Probando…</div>
+  <p id="det"></p>
+  <button onclick="probar()">Probar otra vez</button>
+  <p><small>No muestra nombres ni datos: solo dice si conectó.</small></p>
+</div>
+<script>
+var URL_APP = 'https://script.google.com/macros/s/AKfycbz1xHW4c3SHTsTNPhvdz0KbWx8VYKo9I4Dl62Fi3ZT-zILN3o4ox6g72tMiwOft8zoa/exec';
+function probar(){
+  var e=document.getElementById('estado'), d=document.getElementById('det'), t=Date.now();
+  e.className='esp'; e.textContent='Probando…'; d.textContent='';
+  fetch(URL_APP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion:'usuariosLogin'}),credentials:'omit',redirect:'follow'})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      var s=((Date.now()-t)/1000).toFixed(1);
+      if(j.ok){e.className='ok';e.textContent='✅ Conectó bien';d.textContent='La lista de personas tiene '+j.r.length+' nombres. Respondió en '+s+' segundos.';}
+      else{e.className='mal';e.textContent='❌ Respondió con error';d.textContent=j.error;}
+    })
+    .catch(function(err){e.className='mal';e.textContent='❌ No conectó';d.textContent=String(err);});
+}
+probar();
+</script>
+</body>
+</html>
