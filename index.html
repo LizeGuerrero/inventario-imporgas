@@ -45,7 +45,10 @@ main{max-width:860px;margin:0 auto;padding:12px 12px 90px}
 .filtros{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .filtros button{background:#fff;border:1px solid var(--borde);padding:6px 12px;font-size:14px}
 .filtros .tuerca{padding:6px 10px;font-size:17px;line-height:1}
-.filtros .orden{margin-left:auto;background:#fff;border:1px solid var(--borde);border-radius:10px;padding:6px 8px;font-size:14px;color:var(--txt)}
+.filtros .resumen{margin-left:auto;align-self:center;font-size:12px;color:#8a919c;white-space:nowrap}
+.filtros .resumen b{color:#6b7280;font-weight:600}
+@media (max-width:600px){.filtros .resumen{order:9;flex-basis:100%;text-align:right;margin-top:-2px}.filtros .orden{margin-left:auto}}
+.filtros .orden{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:6px 8px;font-size:14px;color:var(--txt)}
 .filtros button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
 .it{background:#fff;border:1px solid var(--borde);border-left:5px solid var(--borde);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;cursor:pointer}
 .it.contado{border-left-color:var(--verde)}
@@ -533,7 +536,7 @@ function vConteo(){
   var h='<div class="herr"><div class="caja-q"><input class="buscar" id="q" placeholder="Buscar: RACOR, CODO, código…" autocomplete="off" value="'+esc(S.q)+'" oninput="S.q=this.value;pintarLista()">'+
     '<button class="limpiar" onclick="S.q=\'\';$(\'#q\').value=\'\';pintarLista()" title="Borrar búsqueda">✕</button></div><div id="modos" class="modos"></div>'+
     '<div class="filtros">'+['todos:Todos','pend:Pendientes','cont:Contados'].map(function(f){var p=f.split(':');return '<button class="'+(S.filtro===p[0]?'on':'')+'" onclick="S.filtro=\''+p[0]+'\';vConteo()">'+p[1]+'</button>';}).join('')+
-    '<select id="orden" class="orden" onchange="setOrden(this.value)" title="Orden de la lista">'+ORDENES.map(function(o){return '<option value="'+o[0]+'"'+(S.orden===o[0]?' selected':'')+'>Orden: '+o[1]+'</option>';}).join('')+'</select>'+
+    '<span id="resumen" class="resumen"></span><select id="orden" class="orden" onchange="setOrden(this.value)" title="Orden de la lista">'+ORDENES.map(function(o){return '<option value="'+o[0]+'"'+(S.orden===o[0]?' selected':'')+'>Orden: '+o[1]+'</option>';}).join('')+'</select>'+
     '<button class="tuerca" onclick="menuOpciones()" title="Opciones de conteo">⚙</button>'+
     '</div></div><div id="lista"></div>';
   $('#app').innerHTML=h;pintarLista();pintarPie();
@@ -612,10 +615,21 @@ function pintarLista(){
       '<div class="dif">Diferencia<b class="'+(dif===null?'':dif?'mal':'bien')+'">'+(dif===null?'—':(dif>0?'+':'')+fmt(dif))+'</b></div>';
     h+='</div>';
   });
+  pintarResumen();
   var cuenta=(busca||S.filtro!=='todos')&&vis?'<div class="cuenta">'+vis+' de '+c.items.length+' items · "Siguiente" recorre solo estos</div>':'';
   $('#lista').innerHTML=h?cuenta+h:'<div class="vacio">Nada que mostrar'+(busca?' con "'+esc(S.q.trim())+'" ('+MODOS.filter(function(m){return m[0]===S.modo;})[0][1].toLowerCase()+')':' con este filtro')+'.</div>';
 }
 
+/* Total físico (lo contado) y, si se puede ver, total SIESA y diferencia. Pequeño y en gris, junto a "Orden". */
+function pintarResumen(){
+  var r=$('#resumen');if(!r||!S.cur)return;
+  var fis=0,sis=0,hay=false;
+  contables().forEach(function(it){fis+=totales(it.item).total;if(it.saldo!==undefined&&it.saldo!==null&&it.saldo!==''){sis+=Number(it.saldo);hay=true;}});
+  fis=red(fis,8);sis=red(sis,8);
+  var h='Físico <b>'+fmt(fis)+'</b>';
+  if(S.verSaldo&&puedeVerSaldo()&&hay){var d=red(fis-sis,8);h+=' · SIESA <b>'+fmt(sis)+'</b> · Dif <b>'+(d>0?'+':'')+fmt(d)+'</b>';}
+  r.innerHTML=h;
+}
 function pintarPie(){
   var p=$('#pie');if(!p){p=document.createElement('div');p.id='pie';p.className='pie';document.body.appendChild(p);}
   var pend=S.cola.length?'<span class="cola">'+S.cola.length+' por enviar</span> ':'';
